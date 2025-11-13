@@ -1,0 +1,17 @@
+{
+  "name": "copy-frame-to-svg",
+  "version": "1.0.0",
+  "description": "A Figma plugin to export selected frames as SVG and copy to clipboard",
+  "main": "code.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "server": "node keynote-clipboard-server.js"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.98.0",
+    "typescript": "^5.2.2"
+  }
+}

@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #ffffff;
+      font-size: 12px;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 8px;
+    }
+
+    .welcome-screen {
+      text-align: center;
+      padding: 8px 16px 12px;
+    }
+
+    .welcome-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 3px;
+      letter-spacing: -0.5px;
+    }
+
+    .welcome-subtitle {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .welcome-features {
+      background: #f8f9fa;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+
+    .welcome-feature {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 10px;
+      color: #555;
+    }
+
+    .welcome-feature:last-child {
+      margin-bottom: 0;
+    }
+
+    .welcome-feature-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .mode-description {
+      background: #f8f9fa;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      min-height: 44px;
+      text-align: left;
+    }
+
+    .mode-desc {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #333;
+    }
+
+    .mode-desc strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #333;
+    }
+
+    .server-help-link {
+      color: #18a0fb;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.2s;
+      padding: 2px 0;
+    }
+
+    .server-help-link:hover {
+      color: #0d8ce8;
+      text-decoration: underline;
+    }
+
+    .mode-selector {
+      display: flex;
+      gap: 0;
+      margin-bottom: 12px;
+      background: #f0f0f0;
+      border-radius: 6px;
+      padding: 3px;
+      position: relative;
+    }
+
+    .mode-option {
+      flex: 1;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.2s;
+      color: #666;
+      position: relative;
+      z-index: 1;
+    }
+
+    .mode-option:hover:not(.active) {
+      color: #333;
+    }
+
+    .mode-option.active {
+      background: white;
+      color: #18a0fb;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+
+    .selection-info {
+      padding: 12px;
+      background: #f5f5f5;
+      border-radius: 6px;
+      min-height: 60px;
+      max-height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .selection-info.valid {
+      background: #e8f5e9;
+      border: 1px solid #4caf50;
+    }
+
+    .selection-info.invalid {
+      background: #fff3e0;
+      border: 1px solid #ff9800;
+    }
+
+    .selection-name {
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #333;
+    }
+
+    .selection-message {
+      color: #666;
+      font-size: 11px;
+    }
+
+    button {
+      background: #18a0fb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    button:hover:not(:disabled) {
+      background: #0d8ce8;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(24, 160, 251, 0.3);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .status-message {
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      text-align: center;
+      display: none;
+    }
+
+    .status-message.success {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border: 1px solid #4caf50;
+      display: block;
+    }
+
+    .status-message.error {
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ef5350;
+      display: block;
+    }
+
+    .status-message.info {
+      background: #e3f2fd;
+      color: #1565c0;
+      border: 1px solid #2196f3;
+      display: block;
+    }
+
+    .icon {
+      margin-right: 6px;
+    }
+
+    .carousel-container {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      border: 1px solid #e0e0e0;
+      max-height: 250px;
+    }
+
+    .carousel-items-wrapper {
+      max-height: 180px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 4px;
+    }
+
+    .carousel-items-wrapper::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .carousel-items-wrapper::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 3px;
+    }
+
+    .carousel-items-wrapper::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 3px;
+    }
+
+    .carousel-items-wrapper::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+
+    .carousel-container.visible {
+      display: block;
+    }
+
+    .carousel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .carousel-title {
+      font-weight: 600;
+      font-size: 11px;
+      color: #333;
+    }
+
+    .carousel-counter {
+      font-size: 10px;
+      color: #666;
+    }
+
+    .carousel-item {
+      padding: 8px;
+      background: white;
+      border-radius: 4px;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: #333;
+      border: 1px solid #e0e0e0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .carousel-item:hover {
+      border-color: #18a0fb;
+      background: #f5f5f5;
+    }
+
+    .carousel-item.active {
+      border-color: #18a0fb;
+      background: #e3f2fd;
+    }
+
+    .carousel-item-remove {
+      background: #ff4444;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 12px;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .carousel-item-remove:hover {
+      background: #cc0000;
+    }
+
+    .carousel-item-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .carousel-item-copy {
+      background: #18a0fb;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      padding: 4px 8px;
+      font-size: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .carousel-item-copy:hover {
+      background: #0d8ce8;
+    }
+
+    .carousel-controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .carousel-btn {
+      background: #18a0fb;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 11px;
+      cursor: pointer;
+      min-width: 80px;
+    }
+
+    .carousel-btn:hover:not(:disabled) {
+      background: #0d8ce8;
+    }
+
+    .carousel-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .carousel-hint {
+      margin-top: 8px;
+      font-size: 9px;
+      color: #999;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="mode-selector" style="margin-bottom: 8px;">
+      <div class="mode-option active" data-mode="download" id="downloadModeBtn">
+        SVG Download
+      </div>
+      <div class="mode-option" data-mode="server" id="serverModeBtn">
+        Clipboard Server
+      </div>
+    </div>
+
+    <div id="welcomeScreen" class="welcome-screen">
+      <div class="welcome-title">Figma → Keynote</div>
+      <div class="welcome-subtitle">
+        Export your Figma designs as SVG files for Keynote
+      </div>
+      
+      <div id="modeDescription" class="mode-description">
+        <div id="downloadModeDesc" class="mode-desc active">
+          <strong>📥 SVG Download</strong><br>
+          <span style="font-size: 11px; color: #666;">Files download directly to your Downloads folder. No setup required. Works in browser and desktop.</span>
+        </div>
+        <div id="serverModeDesc" class="mode-desc" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+            <div style="flex: 1;">
+              <strong>🔗 Clipboard Server</strong><br>
+              <span style="font-size: 11px; color: #666;">Copy directly to clipboard for instant paste into Keynote. Requires one-time server setup. <a href="#" id="serverHelpBtn" class="server-help-link">How to set up</a></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="welcome-features">
+        <div class="welcome-feature">
+          <span class="welcome-feature-icon">✨</span>
+          <span>Preserves transparency and fonts</span>
+        </div>
+        <div class="welcome-feature">
+          <span class="welcome-feature-icon">📦</span>
+          <span>Export single or multiple items at once</span>
+        </div>
+        <div class="welcome-feature">
+          <span class="welcome-feature-icon">⌨️</span>
+          <span>Quick navigation with arrow keys</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="selection-info" id="selectionInfo" style="display: none;">
+      <div class="selection-message" id="selectionMessage">
+        Please select a frame
+      </div>
+    </div>
+
+    <button id="copyBtn" disabled>
+      <span class="icon">📋</span>Copy to Keynote Clipboard
+    </button>
+
+    <div class="carousel-container" id="carouselContainer">
+      <div class="carousel-header">
+        <div class="carousel-title">Exported Items</div>
+        <div class="carousel-counter" id="carouselCounter">1 / 1</div>
+      </div>
+      <div class="carousel-items-wrapper" id="carouselItemsWrapper">
+        <div id="carouselItems"></div>
+      </div>
+      <div class="carousel-controls">
+        <button class="carousel-btn" id="upBtn">↑ Up</button>
+        <button class="carousel-btn" id="downBtn">↓ Down</button>
+      </div>
+      <div class="carousel-hint" id="carouselHint">Use arrow keys ↑ ↓ to navigate</div>
+    </div>
+
+    <div class="status-message" id="statusMessage"></div>
+    
+    <div style="margin-top: 4px; font-size: 9px; color: #999; text-align: center; padding-bottom: 4px;">
+      Transparency preserved • Fonts outlined
+    </div>
+  </div>
+
+  <script>
+    const copyBtn = document.getElementById('copyBtn');
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const selectionInfo = document.getElementById('selectionInfo');
+    const selectionMessage = document.getElementById('selectionMessage');
+    const statusMessage = document.getElementById('statusMessage');
+    const carouselContainer = document.getElementById('carouselContainer');
+    const carouselItems = document.getElementById('carouselItems');
+    const carouselCounter = document.getElementById('carouselCounter');
+    const upBtn = document.getElementById('upBtn');
+    const downBtn = document.getElementById('downBtn');
+
+    let isValidSelection = false;
+    let exportedItems = [];
+    let currentIndex = 0;
+    let currentMode = 'download'; // 'download' or 'server'
+
+    // Handle messages from plugin code
+    onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+
+      if (msg.type === 'selection-valid') {
+        isValidSelection = true;
+        copyBtn.disabled = false;
+        document.getElementById('welcomeScreen').style.display = 'none';
+        selectionInfo.style.display = 'flex';
+        selectionInfo.className = 'selection-info valid';
+        const count = msg.count || 1;
+        const names = msg.names || [msg.name];
+        if (count === 1) {
+          selectionMessage.innerHTML = `
+            <div class="selection-name">✓ ${names[0]}</div>
+            <div class="selection-message">Ready to export (fonts will be preserved)</div>
+          `;
+        } else {
+          const previewNames = names.slice(0, 3).join(', ');
+          const moreText = names.length > 3 ? ` + ${names.length - 3} more` : '';
+          selectionMessage.innerHTML = `
+            <div class="selection-name">✓ ${count} items selected</div>
+            <div class="selection-message">${previewNames}${moreText}</div>
+            <div class="selection-message" style="margin-top: 4px; font-size: 10px;">Ready to export all (fonts will be preserved)</div>
+          `;
+        }
+        hideStatus();
+      }
+
+      if (msg.type === 'selection-invalid') {
+        isValidSelection = false;
+        copyBtn.disabled = true;
+        document.getElementById('welcomeScreen').style.display = 'block';
+        selectionInfo.style.display = 'none';
+        selectionInfo.className = 'selection-info invalid';
+        selectionMessage.innerHTML = `
+          <div class="selection-message">${msg.message}</div>
+        `;
+        hideStatus();
+      }
+
+      if (msg.type === 'status') {
+        showStatus(msg.message, 'info');
+      }
+
+      if (msg.type === 'svg-exported') {
+        // Legacy single export support
+        copyToKeynoteViaServer([{ svg: msg.svg, name: msg.name }]);
+      }
+
+      if (msg.type === 'svgs-exported') {
+        // Multiple exports - show carousel
+        if (msg.svgs && Array.isArray(msg.svgs) && msg.svgs.length > 0) {
+          exportedItems = msg.svgs;
+          currentIndex = 0;
+          
+          // Validate items have SVG content
+          console.log('Received exported items:', exportedItems.length, 'items');
+          exportedItems.forEach((item, idx) => {
+            console.log(`  Item ${idx + 1}:`, {
+              name: item?.name || 'unnamed',
+              hasSvg: !!(item && item.svg),
+              svgType: item?.svg ? typeof item.svg : 'undefined',
+              svgLength: item?.svg ? (typeof item.svg === 'string' ? item.svg.length : 'not a string') : 0
+            });
+          });
+          
+          // Filter out invalid items but be more lenient
+          const validItems = exportedItems.filter(item => {
+            if (!item) {
+              console.warn('Item is null/undefined');
+              return false;
+            }
+            if (!item.svg) {
+              console.warn('Item missing svg property:', item);
+              return false;
+            }
+            if (typeof item.svg !== 'string') {
+              console.warn('Item svg is not a string, type:', typeof item.svg, item);
+              return false;
+            }
+            if (item.svg.length === 0) {
+              console.warn('Item svg is empty string:', item);
+              return false;
+            }
+            return true;
+          });
+          
+          console.log('Valid items after filtering:', validItems.length, 'out of', exportedItems.length);
+          
+          if (validItems.length === 0) {
+            showStatus('Error: No valid SVG content in exported items', 'error');
+            console.error('All items were invalid. Original items:', exportedItems);
+            return;
+          }
+          
+          exportedItems = validItems;
+          
+          // Show carousel for all items (single or multiple) - same UI for consistency
+          // Only show carousel in server mode
+          if (exportedItems.length > 0) {
+            if (currentMode === 'server') {
+              showCarousel();
+              if (exportedItems.length === 1) {
+                showStatus(`✓ Item exported. Click to copy.`, 'success');
+              } else {
+                showStatus(`✓ ${exportedItems.length} items exported. Click items to copy.`, 'success');
+              }
+              // Copy first item automatically
+              copyItemToClipboard(0);
+            }
+            // In download mode, files are already downloaded, no carousel needed
+          } else {
+            showStatus('Error: No valid items to export', 'error');
+          }
+        } else {
+          showStatus('Error: No SVG data received from export', 'error');
+        }
+      }
+
+      if (msg.type === 'error') {
+        showStatus(msg.message, 'error');
+      }
+
+      if (msg.type === 'server-setup-info') {
+        showStatus(msg.message, 'info');
+        // Could also open a modal or external link here
+      }
+
+      if (msg.type === 'download-svgs') {
+        // Download mode: trigger file downloads
+        const svgs = msg.svgs || [];
+        downloadSVGFiles(svgs);
+      }
+    };
+
+    // Mode selector
+    const downloadModeBtn = document.getElementById('downloadModeBtn');
+    const serverModeBtn = document.getElementById('serverModeBtn');
+    const serverHelpBtn = document.getElementById('serverHelpBtn');
+
+    const downloadModeDesc = document.getElementById('downloadModeDesc');
+    const serverModeDesc = document.getElementById('serverModeDesc');
+
+    downloadModeBtn.addEventListener('click', () => {
+      currentMode = 'download';
+      downloadModeBtn.classList.add('active');
+      serverModeBtn.classList.remove('active');
+      downloadModeDesc.style.display = 'block';
+      serverModeDesc.style.display = 'none';
+      updateButtonText();
+    });
+
+    serverModeBtn.addEventListener('click', () => {
+      currentMode = 'server';
+      serverModeBtn.classList.add('active');
+      downloadModeBtn.classList.remove('active');
+      downloadModeDesc.style.display = 'none';
+      serverModeDesc.style.display = 'block';
+      updateButtonText();
+    });
+
+    serverHelpBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showServerSetupModal();
+    });
+
+    function showServerSetupModal() {
+      // Show setup instructions
+      const setupModal = document.createElement('div');
+      setupModal.id = 'setupModalOverlay';
+      setupModal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        padding: 20px;
+      `;
+      
+      const modalContent = document.createElement('div');
+      modalContent.style.cssText = `
+        background: white;
+        padding: 28px;
+        border-radius: 8px;
+        width: 100%;
+        max-width: 500px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        position: relative;
+      `;
+      
+      modalContent.innerHTML = `
+        <button id="closeModalX" style="
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          background: transparent;
+          border: none;
+          font-size: 20px;
+          color: #999;
+          cursor: pointer;
+          width: 24px;
+          height: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 4px;
+          padding: 0;
+        ">×</button>
+        <h2 style="margin: 0 0 20px 0; font-size: 18px; font-weight: 600; padding-right: 30px;">Server Setup Instructions</h2>
+        <div style="font-size: 12px; line-height: 1.7; color: #333; overflow-y: auto; flex: 1; padding-right: 4px;">
+          <p style="margin: 0 0 14px 0;"><strong>To use Server Mode, you need:</strong></p>
+          <ol style="margin: 0 0 20px 0; padding-left: 22px; line-height: 1.9;">
+            <li style="margin-bottom: 10px;">Download the plugin files from GitHub</li>
+            <li style="margin-bottom: 10px;">Install Node.js (v14+) from <a href="https://nodejs.org" target="_blank" style="color: #18a0fb; text-decoration: none;">nodejs.org</a></li>
+            <li style="margin-bottom: 10px;">Double-click <code style="background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-family: monospace; font-size: 11px;">start-server.command</code></li>
+            <li>Keep the Terminal window open</li>
+          </ol>
+          <p style="margin: 0 0 10px 0; font-weight: 600;"><strong>GitHub Repository:</strong></p>
+            <p style="background: #f5f5f5; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 11px; word-break: break-all; margin: 0 0 16px 0;">
+              github.com/aviranrevach/figma-to-keynote
+            </p>
+          <p style="margin: 0; font-size: 11px; color: #666;">
+            See README.md in the repository for detailed instructions.
+          </p>
+        </div>
+        <button id="closeSetupModal" style="
+          margin-top: 20px;
+          width: 100%;
+          padding: 12px;
+          background: #18a0fb;
+          color: white;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          font-weight: 500;
+          font-size: 13px;
+          flex-shrink: 0;
+        ">Got it</button>
+      `;
+      
+      setupModal.appendChild(modalContent);
+      document.body.appendChild(setupModal);
+      
+      const closeModal = () => {
+        setupModal.remove();
+      };
+      
+      document.getElementById('closeSetupModal').onclick = closeModal;
+      document.getElementById('closeModalX').onclick = closeModal;
+      
+      setupModal.onclick = (e) => {
+        if (e.target === setupModal) {
+          closeModal();
+        }
+      };
+      
+      // Prevent clicks inside modal from closing it
+      modalContent.onclick = (e) => {
+        e.stopPropagation();
+      };
+    }
+
+    function updateButtonText() {
+      if (currentMode === 'download') {
+        copyBtn.innerHTML = '<span class="icon">📥</span>Download SVG Files';
+      } else {
+        copyBtn.innerHTML = '<span class="icon">📋</span>Copy to Keynote Clipboard';
+      }
+    }
+
+    // Copy button click handler
+    copyBtn.addEventListener('click', () => {
+      if (isValidSelection) {
+        // Hide carousel when starting new export
+        hideCarousel();
+        parent.postMessage({ 
+          pluginMessage: { 
+            type: 'export-svg',
+            mode: currentMode
+          } 
+        }, '*');
+      }
+    });
+
+    // Carousel functions
+    function showCarousel() {
+      if (exportedItems.length === 0) {
+        hideCarousel();
+        return;
+      }
+      carouselContainer.classList.add('visible');
+      updateCarousel();
+    }
+
+    function hideCarousel() {
+      carouselContainer.classList.remove('visible');
+      exportedItems = [];
+      currentIndex = 0;
+    }
+
+    function updateCarousel() {
+      if (exportedItems.length === 0) {
+        hideCarousel();
+        return;
+      }
+
+      // Update counter
+      carouselCounter.textContent = `${currentIndex + 1} / ${exportedItems.length}`;
+
+      // Update items display
+      carouselItems.innerHTML = '';
+      exportedItems.forEach((item, index) => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = `carousel-item ${index === currentIndex ? 'active' : ''}`;
+        
+        // X button to remove
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'carousel-item-remove';
+        removeBtn.textContent = '×';
+        removeBtn.title = 'Remove item';
+        removeBtn.onclick = (e) => {
+          e.stopPropagation();
+          removeItem(index);
+        };
+        
+        // Item name
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'carousel-item-name';
+        nameSpan.textContent = item.name || `Item ${index + 1}`;
+        
+        // Clipboard button
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'carousel-item-copy';
+        copyBtn.textContent = '📋';
+        copyBtn.title = 'Copy to clipboard';
+        copyBtn.onclick = (e) => {
+          e.stopPropagation();
+          copyItemToClipboard(index);
+        };
+        
+        // Click on item to select and copy
+        itemDiv.onclick = () => {
+          currentIndex = index;
+          updateCarousel();
+          copyItemToClipboard(index);
+        };
+        
+        itemDiv.appendChild(removeBtn);
+        itemDiv.appendChild(nameSpan);
+        itemDiv.appendChild(copyBtn);
+        carouselItems.appendChild(itemDiv);
+      });
+
+      // Update button states (disable if only one item)
+      upBtn.disabled = currentIndex === 0 || exportedItems.length <= 1;
+      downBtn.disabled = currentIndex === exportedItems.length - 1 || exportedItems.length <= 1;
+      
+      // Update hint text
+      const hint = document.getElementById('carouselHint');
+      if (hint) {
+        if (exportedItems.length <= 1) {
+          hint.textContent = 'Click item or clipboard button to copy';
+        } else {
+          hint.textContent = 'Use arrow keys ↑ ↓ to navigate';
+        }
+      }
+      
+      // Scroll active item into view
+      scrollActiveItemIntoView();
+    }
+    
+    function scrollActiveItemIntoView() {
+      const activeItem = carouselItems.querySelector('.carousel-item.active');
+      if (activeItem) {
+        const wrapper = document.getElementById('carouselItemsWrapper');
+        const itemTop = activeItem.offsetTop;
+        const itemHeight = activeItem.offsetHeight;
+        const wrapperTop = wrapper.scrollTop;
+        const wrapperHeight = wrapper.clientHeight;
+        
+        // Scroll item into view if needed
+        if (itemTop < wrapperTop) {
+          wrapper.scrollTo({ top: itemTop - 8, behavior: 'smooth' });
+        } else if (itemTop + itemHeight > wrapperTop + wrapperHeight) {
+          wrapper.scrollTo({ top: itemTop + itemHeight - wrapperHeight + 8, behavior: 'smooth' });
+        }
+      }
+    }
+    
+    function removeItem(index) {
+      exportedItems.splice(index, 1);
+      
+      // Adjust current index if needed
+      if (currentIndex >= exportedItems.length) {
+        currentIndex = exportedItems.length - 1;
+      } else if (currentIndex > index) {
+        currentIndex--;
+      }
+      
+      if (exportedItems.length === 0) {
+        hideCarousel();
+      } else {
+        updateCarousel();
+      }
+    }
+    
+    function copyItemToClipboard(index) {
+      if (index < 0 || index >= exportedItems.length) return;
+      const item = exportedItems[index];
+      copySingleItemToClipboard(item, index);
+    }
+
+    function navigateCarousel(direction) {
+      if (exportedItems.length === 0) return;
+      
+      if (direction === 'up' && currentIndex > 0) {
+        currentIndex--;
+      } else if (direction === 'down' && currentIndex < exportedItems.length - 1) {
+        currentIndex++;
+      }
+      
+      updateCarousel();
+      // Copy the newly selected item
+      copyItemToClipboard(currentIndex);
+    }
+
+    // Button event listeners
+    upBtn.addEventListener('click', () => {
+      navigateCarousel('up');
+    });
+
+    downBtn.addEventListener('click', () => {
+      navigateCarousel('down');
+    });
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+      // Only handle if carousel is visible
+      if (!carouselContainer.classList.contains('visible')) return;
+      
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        navigateCarousel('up');
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        navigateCarousel('down');
+      }
+    });
+
+    function downloadSVGFiles(svgs) {
+      if (!svgs || svgs.length === 0) {
+        showStatus('Error: No files to download', 'error');
+        return;
+      }
+
+      showStatus(`Downloading ${svgs.length} file${svgs.length > 1 ? 's' : ''}...`, 'info');
+      
+      // Create downloads with a small delay between each to avoid browser blocking
+      svgs.forEach((item, index) => {
+        setTimeout(() => {
+          try {
+            const blob = new Blob([item.svg], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${item.name || 'export'}.svg`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            if (index === svgs.length - 1) {
+              // Last file downloaded
+              setTimeout(() => {
+                showStatus(`✓ ${svgs.length} file${svgs.length > 1 ? 's' : ''} downloaded! Check your Downloads folder.`, 'success');
+              }, 500);
+            }
+          } catch (error) {
+            console.error('Download error:', error);
+            showStatus(`Error downloading ${item.name}: ${error.message}`, 'error');
+          }
+        }, index * 200); // 200ms delay between downloads
+      });
+    }
+
+    function showStatus(message, type) {
+      statusMessage.textContent = message;
+      statusMessage.className = `status-message ${type}`;
+    }
+
+    function hideStatus() {
+      statusMessage.className = 'status-message';
+    }
+
+    // Local server URL - Change port in config.js if needed
+    const SERVER_PORT = 3737; // ⬅️ CHANGE THIS if you changed the port in config.js
+    const SERVER_URL = `http://localhost:${SERVER_PORT}`;
+    let serverCheckAttempts = 0;
+    let userWantsFallback = false;
+    let currentSVGData = null;
+
+    // Copy single item to clipboard
+    async function copySingleItemToClipboard(item, index) {
+      if (!item || !item.svg) {
+        showStatus('Error: Invalid item data', 'error');
+        return;
+      }
+
+      showStatus(`Copying item ${index + 1}...`, 'info');
+      await copyToKeynoteViaServer([item], false);
+    }
+
+    // Copy SVG(s) to Keynote clipboard via local server
+    async function copyToKeynoteViaServer(svgExports, showMultipleMessage = true) {
+      // svgExports is an array of { svg, name } objects
+      if (!Array.isArray(svgExports)) {
+        console.error('copyToKeynoteViaServer: svgExports is not an array:', svgExports);
+        showStatus('Error: Invalid export data format', 'error');
+        return;
+      }
+      
+      if (svgExports.length === 0) {
+        console.error('copyToKeynoteViaServer: svgExports array is empty');
+        showStatus('Error: No SVG data to export', 'error');
+        return;
+      }
+      
+      // Validate that all items have SVG content
+      const validExports = svgExports.filter(item => {
+        const isValid = item && item.svg && typeof item.svg === 'string' && item.svg.length > 0;
+        if (!isValid) {
+          console.warn('Invalid export item:', item);
+        }
+        return isValid;
+      });
+      
+      if (validExports.length === 0) {
+        showStatus('Error: No valid SVG content in export data', 'error');
+        console.error('Invalid SVG exports:', svgExports);
+        return;
+      }
+      
+      // Use only valid exports
+      svgExports = validExports;
+      
+      const count = svgExports.length;
+      const isMultiple = count > 1;
+      
+      showStatus(`Connecting to Figma→Keynote helper...`, 'info');
+      
+      try {
+        // First check if server is running
+        const healthResponse = await fetch(`${SERVER_URL}/health`, {
+          method: 'GET',
+          signal: AbortSignal.timeout(2000)
+        });
+        
+        if (!healthResponse.ok) {
+          throw new Error('Helper not responding');
+        }
+        
+        showStatus(`Preparing ${count} SVG file${isMultiple ? 's' : ''}...`, 'info');
+        
+        // Send SVGs to server
+        const response = await fetch(`${SERVER_URL}/copy-svg`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ svgs: svgExports }),
+          signal: AbortSignal.timeout(10000) // Longer timeout for multiple files
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok && result.success) {
+          let successMsg;
+          if (isMultiple && showMultipleMessage) {
+            // Keynote doesn't support pasting multiple files at once
+            // The last file is copied to clipboard, user can paste it
+            successMsg = `✓ ${count} files saved. Last file copied to clipboard - paste now (Cmd+V)`;
+          } else {
+            successMsg = '✓ Copied to clipboard! Paste in Keynote (Cmd+V)';
+          }
+          showStatus(successMsg, 'success');
+          serverCheckAttempts = 0; // Reset on success
+          
+          // Don't auto-close - let user close manually or export again
+        } else {
+          throw new Error(result.error || 'Unknown error');
+        }
+        
+      } catch (error) {
+        console.error('Helper communication error:', error);
+        serverCheckAttempts++;
+        
+        if (error.name === 'AbortError' || error.message.includes('Failed to fetch')) {
+          if (serverCheckAttempts === 1) {
+            showFirstTimeSetup(svgExports);
+            return;
+          } else {
+            showStatus('⚠️ Helper not running. Please launch START-SERVER.command', 'error');
+            showQuickStart();
+          }
+        } else {
+          showStatus(`Error: ${error.message}`, 'error');
+        }
+      }
+    }
+
+
+    // Show first-time setup instructions
+    function showFirstTimeSetup(svgExports) {
+      const instructions = document.createElement('div');
+      instructions.style.cssText = `
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: white;
+        padding: 20px;
+        overflow-y: auto;
+        z-index: 1000;
+      `;
+      instructions.innerHTML = `
+        <div style="text-align: center; margin-bottom: 20px;">
+          <div style="font-size: 32px; margin-bottom: 10px;">📋→🎨</div>
+          <h2 style="margin: 0; font-size: 16px; color: #333;">First Time Setup</h2>
+        </div>
+        
+        <div style="background: #f8f9fa; border-radius: 8px; padding: 15px; margin-bottom: 15px;">
+          <strong style="color: #333; font-size: 12px;">One-time setup (30 seconds):</strong>
+          <ol style="margin: 10px 0 0 0; padding-left: 20px; font-size: 11px; line-height: 1.6;">
+            <li>Find <strong>START-SERVER.command</strong> in the plugin folder</li>
+            <li>Double-click it to launch in Terminal</li>
+            <li>Keep Terminal window open while using Figma</li>
+          </ol>
+        </div>
+        
+        <div style="background: #e3f2fd; border-radius: 8px; padding: 12px; margin-bottom: 15px; font-size: 10px;">
+          <strong>💡 Why is this needed?</strong><br>
+          Figma plugins run in a secure browser sandbox and can't directly access macOS clipboard. 
+          The helper app provides that bridge.
+        </div>
+        
+        <button id="setupDone" style="
+          width: 100%;
+          padding: 12px;
+          background: #18a0fb;
+          color: white;
+          border: none;
+          border-radius: 6px;
+          font-weight: 600;
+          cursor: pointer;
+          margin-bottom: 8px;
+        ">I've launched the server</button>
+        
+      `;
+      
+      document.body.appendChild(instructions);
+      
+      document.getElementById('setupDone').onclick = () => {
+        instructions.remove();
+        copyBtn.click(); // Retry
+      };
+    }
+
+    // Show quick start reminder
+    function showQuickStart() {
+      const reminder = document.createElement('div');
+      reminder.style.cssText = `
+        margin-top: 12px;
+        padding: 12px;
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 6px;
+        font-size: 10px;
+        line-height: 1.5;
+      `;
+      reminder.innerHTML = `
+        <strong>⚠️ Clipboard helper not running</strong><br><br>
+        <strong>Quick fix:</strong><br>
+        Double-click <strong>START-SERVER.command</strong> in the plugin folder<br>
+        Keep the Terminal window open!
+      `;
+      
+      const container = document.querySelector('.container');
+      const existing = container.querySelector('[data-reminder]');
+      if (existing) existing.remove();
+      
+      reminder.setAttribute('data-reminder', 'true');
+      container.appendChild(reminder);
+      
+      setTimeout(() => {
+        reminder.remove();
+      }, 8000);
+    }
+  </script>
+</body>
+</html>
+
