@@ -1,141 +1,114 @@
-# Figma → Keynote Plugin
+<p align="center">
+  <img src="Icon-figma-to-keynote.png" width="128" alt="Figma to Keynote icon">
+</p>
 
-Export Figma frames as SVG files and paste them directly into Keynote.
+<h1 align="center">Figma → Keynote</h1>
 
-> **⚠️ Setup Required:** This plugin requires a local helper server to bridge Figma's sandbox with macOS clipboard. See [Installation](#installation) below.
+<p align="center">
+  Select anything in Figma. One click. Paste it in Keynote as a crisp vector SVG.
+</p>
 
-## Installation
+<p align="center">
+  <img src="Thumbnail-keynote-1920x1080.png" width="720" alt="Copy from Figma, paste into Keynote">
+</p>
 
-### Prerequisites
-- **macOS** (required for clipboard integration)
-- **Node.js** (v14 or higher) - [Download](https://nodejs.org/)
-- **Figma Desktop App** (not browser version)
+---
 
-### Setup Steps
+## How it works
 
-1. **Clone or download this repository**
-   ```bash
-   git clone https://github.com/aviranrevach/figma-to-keynote.git
-   cd figma-to-keynote
-   ```
+The plugin exports your selection as SVG through a tiny local Node.js helper that places the file on your macOS clipboard. Switch to Keynote, Cmd+V, done — shapes, text (outlined), transparency, and shadows all come through as vector.
 
-2. **Install dependencies** (if needed)
-   ```bash
-   npm install
-   ```
+<p align="center">
+  <img src="plugin-UI-keynote.png" width="720" alt="Plugin UI showing Copy to Keynote and Quick SVG Download modes">
+</p>
 
-3. **Start the helper server**
-   - Double-click `start-server.command`
-   - Or run: `npm run server`
-   - **Keep the Terminal window open** while using the plugin
+### Two modes
 
-4. **Load plugin in Figma**
-   - Open Figma Desktop App
-   - Go to **Plugins** → **Development** → **Import plugin from manifest...**
-   - Select `manifest.json` from this folder
+| Mode | What it does | Setup needed |
+|------|-------------|--------------|
+| **Copy to Keynote** | Exports SVG and copies to clipboard for instant Cmd+V paste. Two techniques: *Clipboard paste* (default) or *Direct placement* (auto-places onto the current slide with native opacity). | Node.js + helper server |
+| **Quick SVG Download** | Downloads SVG files straight to your machine. Works in browser Figma too. | None |
 
-## Quick Start
+---
 
-1. **Start the server** (double-click `start-server.command`)
-2. **Select frame(s)** in Figma
-3. **Run the plugin** from Plugins menu
-4. **Click "Copy to Keynote Clipboard"**
-5. **Paste in Keynote** with `Cmd+V`
+## Quick start
 
-## How It Works
+```bash
+# 1. Clone the repo
+git clone https://github.com/aviranrevach/figma-to-keynote.git
+cd figma-to-keynote
 
-The plugin exports your frame as SVG, saves it to a temporary file, and copies the **file** to your clipboard (like Cmd+C on a file in Finder). You can then paste it anywhere - Keynote, Slack, Finder, etc.
+# 2. Start the helper (only needs Node.js — no npm install required)
+node keynote-clipboard-server.js
+# …or just double-click start-server.command in Finder
+```
 
-## Files
+3. In **Figma Desktop** → Plugins → Development → Import plugin from manifest → select `manifest.json`
+4. Select frames / shapes / text, run the plugin, click **Copy to Clipboard**
+5. **Cmd+V** in Keynote
 
-- `START-SERVER.command` - Double-click to start the helper server
-- `manifest.json` - Load this in Figma
-- `keynote-clipboard-server.js` - The helper server
-- `code.ts` / `code.js` - Plugin code
-- `ui.html` - Plugin interface
+> The helper server is a plain Node.js script — not a `.app` bundle. Nothing goes into `/Applications`.
 
-## Troubleshooting
-
-**"Helper not running"** - Double-click `START-SERVER.command`
-
-**Port 3737 in use** - Edit `config.js` to change the port
-
-**Button disabled** - Select exactly one frame
-
-**Low resolution/small size** - SVG is vector-based and maintains the frame's exact size from Figma. If the frame is 100x100px in Figma, it will paste as 100x100px in Keynote. To get larger graphics:
-  - Make your frame larger in Figma before exporting
-  - Or resize the SVG in Keynote after pasting (vector quality will remain perfect)
-
-## Features
-
-- ✨ **Preserves transparency and fonts** - Text is converted to outlines
-- 📦 **Export multiple items** - Select and export multiple frames at once
-- ⌨️ **Keyboard navigation** - Use arrow keys to cycle through exported items
-- 🎯 **Direct paste** - Copy directly to macOS clipboard for Keynote
+---
 
 ## Requirements
 
-- **macOS** (clipboard integration requires macOS)
-- **Node.js** v14+ ([Download](https://nodejs.org/))
-- **Figma Desktop App** (browser version doesn't support local plugins)
+- **macOS** (clipboard integration uses AppleScript)
+- **Node.js v14+** — [nodejs.org](https://nodejs.org/) or install via `nvm` / `fnm` / Homebrew
+- **Figma Desktop App** (browser Figma can't reliably reach `localhost`)
+
+### Workplace laptops with install restrictions
+
+You don't need admin access. As long as you can run `node` from your user account, the helper works:
+
+- **nvm / fnm / Homebrew** under your home directory — verify with `node -v`
+- **Official tarball** from nodejs.org — extract to e.g. `~/Developer/node-vXX/` and run:
+  ```bash
+  ~/Developer/node-vXX/bin/node keynote-clipboard-server.js
+  ```
+
+If you can't run Node at all, use **Quick SVG Download** mode and drag files into Keynote manually.
+
+---
 
 ## Troubleshooting
 
-**"Helper not running"**
-- Make sure you've started the server (double-click `start-server.command`)
-- Check that Terminal shows "Server listening on http://localhost:3737"
+| Problem | Fix |
+|---------|-----|
+| "Helper not running" | Start the server: `node keynote-clipboard-server.js` or double-click `start-server.command` |
+| Port 3737 in use | Edit `config.js` to change the port, update `SERVER_PORT` in `ui.html` to match |
+| Button is disabled | Select at least one exportable layer (frame, shape, text, group, component) |
+| SVG appears small in Keynote | SVG preserves the exact Figma dimensions — resize in Keynote (vector quality stays perfect) or make the frame larger in Figma first |
+| Plugin not in Figma menu | Use Figma Desktop (not browser). Plugins → Development → reload if needed |
 
-**Port 3737 in use**
-- Edit `config.js` to change the port
-- Update the port in `ui.html` (line ~580) to match
-
-**Button disabled**
-- Select one or more frames, components, or groups
-- Make sure they're exportable (not locked)
-
-**SVG appears small in Keynote**
-- SVG maintains the exact size from Figma
-- Resize in Keynote after pasting (vector quality remains perfect)
-- Or make your frame larger in Figma before exporting
-
-**Plugin not appearing in Figma**
-- Make sure you're using Figma Desktop App (not browser)
-- Check that `manifest.json` is in the plugin folder
-- Try reloading: Plugins → Development → Your Plugin → Reload
-
-## How It Works
-
-The plugin exports your selection as SVG, sends it to a local Node.js server, which then:
-1. Saves the SVG to a temporary file
-2. Uses macOS AppleScript to copy the file to clipboard
-3. You can paste it anywhere (Keynote, Finder, etc.)
-
-This architecture is necessary because Figma plugins run in a sandboxed environment and cannot directly access the macOS clipboard.
+---
 
 ## Development
 
 ```bash
-# Install dependencies
-npm install
-
-# Build TypeScript (if editing code.ts)
-npm run build
-
-# Start server
-npm run server
-
-# Watch TypeScript changes
-npm run watch
+npm install          # install dev dependencies (TypeScript, Figma typings)
+npm run build        # compile code.ts → code.js
+npm run watch        # recompile on save
+npm run server       # start the clipboard helper
 ```
+
+### Project files
+
+| File | Purpose |
+|------|---------|
+| `manifest.json` | Figma plugin manifest — load this in Figma |
+| `code.ts` / `code.js` | Plugin logic (exports SVG, reads native properties) |
+| `ui.html` | Plugin interface |
+| `keynote-clipboard-server.js` | Local helper server (clipboard + direct placement) |
+| `config.js` | Server port configuration |
+| `start-server.command` | Double-click launcher for the helper |
+
+---
 
 ## License
 
 MIT
 
-## Contributing
-
-Contributions welcome! Please open an issue or pull request.
-
 ---
 
-Made with ❤️ for seamless Figma → Keynote workflow
+<p align="center">Made for seamless Figma → Keynote workflows</p>

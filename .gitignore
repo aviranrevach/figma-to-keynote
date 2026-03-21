@@ -15,3 +15,7 @@ package-lock.json
 # Temporary files
 *.tmp
 temp/
+DUAL_MODE_GUIDE.md
+GITHUB_SETUP.md
+PUBLISHING.md
+PUSH_TO_GITHUB.md

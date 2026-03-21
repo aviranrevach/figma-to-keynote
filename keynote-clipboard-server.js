@@ -56,65 +56,136 @@ function copyToKeynoteClipboard(svgExports, callback) {
     }
   }
 
-  // Copy files to clipboard
-  // For multiple files, copy the last one (most recent) to clipboard
-  // Keynote doesn't support pasting multiple files at once, so we copy the last file
-  // All files are saved and available in the temp directory
-  if (svgPaths.length === 1) {
-    // Single file - copy directly
-    const script = `osascript -e 'set the clipboard to (POSIX file "${svgPaths[0]}") as «class furl»'`;
-    exec(script, (error, stdout, stderr) => {
-      handleExecResult(error, stdout, stderr, svgPaths);
-    });
-  } else {
-    // Multiple files - copy the last one to clipboard
-    // This is the most common use case (user wants the last selected item)
-    const lastFile = svgPaths[svgPaths.length - 1];
-    const script = `osascript -e 'set the clipboard to (POSIX file "${lastFile}") as «class furl»'`;
-    exec(script, (error, stdout, stderr) => {
-      handleExecResult(error, stdout, stderr, svgPaths);
-    });
-  }
-  
-  function handleExecResult(error, stdout, stderr, svgPaths) {
+  // Put file(s) on the clipboard so Cmd+V pastes them all at once.
+  // Uses JXA to write both modern NSURL objects AND legacy NSFilenamesPboardType
+  // so Keynote (and other apps) can read them.
+  const escaped = svgPaths.map(p => p.replace(/\\/g, '\\\\').replace(/"/g, '\\"'));
+
+  const addUrls = escaped
+    .map(p => `urls.addObject($.NSURL.fileURLWithPath("${p}"));`)
+    .join(' ');
+  const addPaths = escaped
+    .map(p => `paths.addObject("${p}");`)
+    .join(' ');
+
+  const jxa = [
+    'ObjC.import("AppKit");',
+    'var pb = $.NSPasteboard.generalPasteboard;',
+    'pb.clearContents;',
+    'var urls = $.NSMutableArray.alloc.init;',
+    addUrls,
+    'pb.writeObjects(urls);',
+    'var paths = $.NSMutableArray.alloc.init;',
+    addPaths,
+    'pb.setPropertyListForType(paths, "NSFilenamesPboardType");',
+  ].join(' ');
+
+  const script = `osascript -l JavaScript -e '${jxa}'`;
+
+  exec(script, (error, stdout, stderr) => {
     if (error) {
-      console.error('File copy error:', error.message);
+      console.error('Clipboard error:', error.message);
       console.error('stderr:', stderr);
       callback(error, null);
     } else {
       const count = svgPaths.length;
       if (count === 1) {
         console.log(`✓ SVG file copied to clipboard: ${path.basename(svgPaths[0])}`);
-        console.log('  You can now paste it into Keynote, Finder, etc.');
-        callback(null, 'SVG file copied to clipboard');
       } else {
-        // This shouldn't happen with carousel (always sends 1 item at a time)
-        // But keep for backward compatibility
-        console.log(`✓ ${count} SVG files saved`);
-        console.log(`  Last file copied to clipboard: ${path.basename(svgPaths[count - 1])}`);
-        svgPaths.forEach((svgPath, i) => {
-          console.log(`  ${i + 1}. ${path.basename(svgPath)}`);
-        });
-        console.log('  Note: Keynote pastes one file at a time. The last file is ready to paste.');
-        console.log('  All files are saved in:', TEMP_DIR);
-        callback(null, `${count} files saved, last one copied to clipboard`);
+        console.log(`✓ ${count} SVG files copied to clipboard:`);
+        svgPaths.forEach((p, i) => console.log(`  ${i + 1}. ${path.basename(p)}`));
       }
-      
-      // Clean up files after 5 minutes (in case user wants to paste multiple times)
+      console.log('  Paste into Keynote (Cmd+V) — all items will appear on the slide.');
+      callback(null,
+        count === 1
+          ? 'SVG file copied to clipboard'
+          : `${count} files copied to clipboard`
+      );
+
+      // Clean up after 5 minutes
       setTimeout(() => {
-        svgPaths.forEach(svgPath => {
-          try {
-            if (fs.existsSync(svgPath)) {
-              fs.unlinkSync(svgPath);
-              console.log(`Cleaned up: ${path.basename(svgPath)}`);
-            }
-          } catch (e) {
-            console.error('Cleanup error:', e.message);
-          }
+        svgPaths.forEach(p => {
+          try { if (fs.existsSync(p)) { fs.unlinkSync(p); console.log(`Cleaned up: ${path.basename(p)}`); } }
+          catch (e) { console.error('Cleanup error:', e.message); }
         });
-      }, 300000); // 5 minutes
+      }, 300000);
     }
+  });
+}
+
+/**
+ * Place SVG(s) directly into the frontmost Keynote slide via AppleScript
+ * and set native opacity. Shadows stay baked into the SVG.
+ */
+function placeInKeynote(items, callback) {
+  if (!Array.isArray(items) || items.length === 0) {
+    callback(new Error('No items provided'), null);
+    return;
   }
+
+  const baseTimestamp = Date.now();
+  const results = [];
+  let idx = 0;
+
+  function next() {
+    if (idx >= items.length) {
+      callback(null, results);
+      return;
+    }
+
+    const item = items[idx];
+    const i = idx;
+    idx++;
+
+    const sanitizedName = (item.name || 'export').replace(/[^a-z0-9_-]/gi, '_').replace(/_+/g, '_');
+    const svgFileName = `figma_native_${baseTimestamp}_${i}_${sanitizedName}.svg`;
+    const svgPath = path.join(TEMP_DIR, svgFileName);
+
+    try {
+      fs.writeFileSync(svgPath, item.svg, 'utf8');
+    } catch (err) {
+      console.error(`Error writing file ${svgFileName}:`, err.message);
+      results.push({ name: sanitizedName, placed: false, error: err.message });
+      next();
+      return;
+    }
+
+    const props = item.nativeProps || {};
+    const keynoteOpacity = Math.round((props.opacity != null ? props.opacity : 1) * 100);
+
+    const placeScript = `
+      tell application "Keynote"
+        if not (exists front document) then error "No Keynote presentation is open."
+        tell the front document
+          tell the current slide
+            set img to make new image with properties {file:(POSIX file "${svgPath.replace(/"/g, '\\"')}" as alias)}
+            set opacity of img to ${keynoteOpacity}
+          end tell
+        end tell
+      end tell
+    `;
+
+    exec(`osascript -e '${placeScript.replace(/'/g, "'\\''")}'`, (err, stdout, stderr) => {
+      if (err) {
+        console.error(`Failed to place ${sanitizedName}:`, err.message);
+        results.push({ name: sanitizedName, placed: false, error: err.message });
+        next();
+        return;
+      }
+
+      console.log(`✓ Placed ${sanitizedName} in Keynote (opacity: ${keynoteOpacity}%)`);
+      results.push({ name: sanitizedName, placed: true });
+
+      // Clean up temp file after 5 minutes
+      setTimeout(() => {
+        try { if (fs.existsSync(svgPath)) fs.unlinkSync(svgPath); } catch (_) {}
+      }, 300000);
+
+      next();
+    });
+  }
+
+  next();
 }
 
 /**
@@ -123,7 +194,7 @@ function copyToKeynoteClipboard(svgExports, callback) {
 const server = http.createServer((req, res) => {
   // Enable CORS for Figma plugin
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   
   // Handle OPTIONS (preflight) request
@@ -190,7 +261,43 @@ const server = http.createServer((req, res) => {
         res.end(JSON.stringify({ error: 'Invalid JSON' }));
       }
     });
-  } 
+  }
+  // Handle POST to place items directly in Keynote with native properties
+  else if (req.method === 'POST' && req.url === '/place-in-keynote') {
+    let body = '';
+    req.on('data', chunk => { body += chunk.toString(); });
+    req.on('end', () => {
+      try {
+        const data = JSON.parse(body);
+        const items = (data.svgs || []).filter(item => item && item.svg && typeof item.svg === 'string' && item.svg.length > 0);
+
+        if (items.length === 0) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'No valid SVG items provided' }));
+          return;
+        }
+
+        console.log(`\n🎯 Keynote Native: placing ${items.length} item${items.length > 1 ? 's' : ''} directly into Keynote...`);
+
+        placeInKeynote(items, (error, results) => {
+          if (error) {
+            console.error('Place error:', error.message);
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: error.message }));
+          } else {
+            const placed = results.filter(r => r.placed).length;
+            console.log(`✓ Placed ${placed}/${items.length} items in Keynote`);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, shadowResults: results }));
+          }
+        });
+      } catch (error) {
+        console.error('Parse error:', error.message);
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid JSON' }));
+      }
+    });
+  }
   // Health check endpoint
   else if (req.method === 'GET' && req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -212,6 +319,7 @@ server.listen(PORT, 'localhost', () => {
   console.log('✓  Ready to receive SVG data from Figma plugin');
   console.log('\n📝 Endpoints:');
   console.log(`   POST http://localhost:${PORT}/copy-svg`);
+  console.log(`   POST http://localhost:${PORT}/place-in-keynote`);
   console.log(`   GET  http://localhost:${PORT}/health`);
   console.log('\n⏹  Press Ctrl+C to stop the server\n');
 });
